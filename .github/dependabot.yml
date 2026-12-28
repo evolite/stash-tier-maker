@@ -16,6 +16,14 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # Stash provides React 18 to plugins, so these stay on its major version.
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+      - dependency-name: "@types/react"
+        update-types: [version-update:semver-major]
   - package-ecosystem: pip
     directory: /
     schedule:
