@@ -5,6 +5,7 @@ import { errorText, label } from '../model';
 import { placeFromDetail, type DetailItem } from './place';
 import type { Placement } from './ranks';
 import { TierMenu } from './TierMenu';
+import { ToolbarMenu } from './ToolbarMenu';
 
 type PickerProps = DetailItem & { placement: Placement; refresh: () => void };
 
@@ -75,21 +76,27 @@ export function TierPicker({ kind, item, rating100, placement, refresh }: Picker
         view &&
         api.ReactDOM.createPortal(
           <Fragment>
-            <api.libraries.Bootstrap.Form.Control
-              as="select"
-              size="sm"
-              className="input-control tm-tier-list"
-              aria-label="Tier list"
-              value={view}
-              disabled={saving}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => pick(e.target.value)}
+            <ToolbarMenu
+              id={'tm-list-' + kind + '-' + item}
+              title="Tier list"
+              saving={saving}
+              toggle={<span className="tm-list-choice">{choices.find((x) => x.id === view).name}</span>}
+              onSelect={pick}
             >
               {choices.map((x) => (
-                <option key={x.id} value={x.id}>
+                <api.libraries.Bootstrap.Dropdown.Item
+                  as="button"
+                  type="button"
+                  key={x.id}
+                  eventKey={x.id}
+                  className="bg-secondary text-white"
+                  role="menuitemradio"
+                  aria-checked={x.id === view}
+                >
                   {x.name}
-                </option>
+                </api.libraries.Bootstrap.Dropdown.Item>
               ))}
-            </api.libraries.Bootstrap.Form.Control>
+            </ToolbarMenu>
             <TierMenu
               id={'tm-tier-' + kind + '-' + item}
               tiers={placement.tiers}

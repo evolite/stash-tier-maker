@@ -192,10 +192,3 @@
     padding-block: 0.45rem;
   }
 }
-
-.tm-tier-list {
-  width: auto;
-  max-width: 12rem;
-  margin-right: 0.25rem;
-  align-self: center;
-}
