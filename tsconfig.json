@@ -3,7 +3,7 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "paths": { "@shared/*": ["./shared/ui/*"] },
+    "paths": { "@shared/*": ["./ui/shared/*"] },
     "jsx": "react",
     "jsxFactory": "createElement",
     "jsxFragmentFactory": "Fragment",
@@ -13,5 +13,5 @@
     "noImplicitAny": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["shared/ui", "plugins/*/ui", "plugins/*/tests/*.ts", "tests/*.ts"]
+  "include": ["ui", "tests/*.ts"]
 }

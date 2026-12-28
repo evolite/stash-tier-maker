@@ -14,13 +14,10 @@ data/
 *.pem
 
 # Packages, compiled launchers and generated UI
-/_site/
 dist/
 *.zip
 *.tar*
-plugins/*/ui/*.js
-plugins/*/backend/*-relay
-plugins/*/backend/relay-*
+backend/relay-*
 .zig-cache/
 zig-out/
 

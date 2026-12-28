@@ -5,39 +5,21 @@ import { createContext, Script } from 'node:vm';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-const slugs = ['completionist', 'tier-maker'];
-const bundles = new Map(
-  slugs.map((slug) => {
-    const file = new URL(`../dist/stash-${slug}/ui/${slug}.js`, import.meta.url);
-    return [slug, new Script(readFileSync(file, 'utf8'), { filename: file.pathname })];
-  }),
-);
+const file = new URL('../dist/stash-tier-maker/ui/tier-maker.js', import.meta.url);
+const bundle = new Script(readFileSync(file, 'utf8'), { filename: file.pathname });
 
-test('minified scripts tolerate an absent or incomplete host', () => {
-  for (const script of bundles.values()) {
-    for (const PluginApi of [undefined, {}, { React }]) {
-      script.runInNewContext({ window: { PluginApi } });
-    }
-  }
+test('the minified script tolerates an absent or incomplete host', () => {
+  for (const PluginApi of [undefined, {}, { React }]) bundle.runInNewContext({ window: { PluginApi } });
 });
 
-test('each package includes its own theme without overriding Stash variables', () => {
-  for (const slug of slugs) {
-    const css = readFileSync(new URL(`../dist/stash-${slug}/ui/${slug}.css`, import.meta.url), 'utf8');
-    assert.doesNotMatch(css, /--(?:primary|secondary|dark|light|danger|success|warning|bs-[\w-]+)\s*:/);
-    assert.match(css, /var\(--primary\b/);
-    const defined = new Set(Array.from(css.matchAll(/(--uw-[\w-]+)\s*:/g), (match) => match[1]));
-    const sampled = [
-      '--uw-page',
-      '--uw-ink',
-      '--uw-card',
-      '--uw-button',
-      '--uw-button-text',
-      '--uw-secondary',
-    ];
-    for (const [, token] of css.matchAll(/var\((--uw-[\w-]+)/g)) {
-      assert.ok(defined.has(token) || sampled.includes(token), `${slug} is missing ${token}`);
-    }
+test('the package includes its own theme without overriding Stash variables', () => {
+  const css = readFileSync(new URL('../dist/stash-tier-maker/ui/tier-maker.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /--(?:primary|secondary|dark|light|danger|success|warning|bs-[\w-]+)\s*:/);
+  assert.match(css, /var\(--primary\b/);
+  const defined = new Set(Array.from(css.matchAll(/(--uw-[\w-]+)\s*:/g), (match) => match[1]));
+  const sampled = ['--uw-page', '--uw-ink', '--uw-card', '--uw-button', '--uw-button-text', '--uw-secondary'];
+  for (const [, token] of css.matchAll(/var\((--uw-[\w-]+)/g)) {
+    assert.ok(defined.has(token) || sampled.includes(token), 'missing ' + token);
   }
 });
 
@@ -73,7 +55,7 @@ test('Tier Maker loads all detail links on mount without a popover or a second r
     const all = { id: 'all', tier: 'S', rank: 2, population: 2 };
     const listed = { id: view, tier: 'S', rank: 1, population: 1, name: 'My list', folder: '' };
     const snapshot = { rev: 5, tiers: [{ id: 'S' }], lists: matches ? [all, listed] : [all], choices: [] };
-    bundles.get('tier-maker').runInNewContext({
+    bundle.runInNewContext({
       window: { PluginApi },
       AbortController,
       document: { addEventListener() {}, removeEventListener() {} },
@@ -108,8 +90,7 @@ test('Tier Maker loads all detail links on mount without a popover or a second r
   }
 });
 
-for (const order of [[slugs[0]], [slugs[1]], slugs, [...slugs].reverse()]) {
-  test('release routes and navigation work with ' + order.join(' then '), () => {
+test('release routes and navigation work', () => {
     const routes = new Map(),
       details = new Map(),
       cards = new Map(),
@@ -142,19 +123,16 @@ for (const order of [[slugs[0]], [slugs[1]], slugs, [...slugs].reverse()]) {
       URLSearchParams,
       console,
     });
-    for (const slug of order) bundles.get(slug).runInContext(context);
-    assert.deepEqual(
-      [...routes.keys()],
-      order.map((slug) => '/plugins/stash-' + slug),
-    );
-    assert.equal(patches.length, order.length);
+    bundle.runInContext(context);
+    assert.deepEqual([...routes.keys()], ['/plugins/stash-tier-maker']);
+    assert.equal(patches.length, 1);
     assert.deepEqual(
       [...details.keys()],
-      order.includes('tier-maker') ? ['ScenePage.TabContent', 'PerformerDetailsPanel.DetailGroup', 'StudioDetailsPanel'] : [],
+      ['ScenePage.TabContent', 'PerformerDetailsPanel.DetailGroup', 'StudioDetailsPanel'],
     );
     assert.deepEqual(
       [...cards.keys()],
-      order.includes('tier-maker') ? ['SceneCard.Image', 'PerformerCard.Overlays', 'StudioCard'] : [],
+      ['SceneCard.Image', 'PerformerCard.Overlays', 'StudioCard'],
     );
     for (const [hook, patch] of cards) {
       const original = React.createElement('span', null, 'Native overlay');
@@ -171,7 +149,7 @@ for (const order of [[slugs[0]], [slugs[1]], slugs, [...slugs].reverse()]) {
       assert.equal(patch(props, {}, native), native);
       location.pathname = '/';
     }
-    if (details.size) {
+    {
       const pane = React.createElement('section', { eventKey: 'scene-details-panel' }, 'Details');
       const other = React.createElement('section', { eventKey: 'scene-history-panel' }, 'History');
       const [scene] = details.get('ScenePage.TabContent')({ scene: { id: '3' }, children: [pane, other] });
@@ -190,16 +168,15 @@ for (const order of [[slugs[0]], [slugs[1]], slugs, [...slugs].reverse()]) {
     for (let pass = 0; pass < 2; pass++) {
       for (const patch of patches) [menu] = patch(menu);
     }
-    assert.equal(menu.children.length, order.length);
+    assert.equal(menu.children.length, 1);
     for (const [path, App] of routes) {
       location.pathname = path;
       const html = renderToStaticMarkup(React.createElement(App));
       assert.match(html, /<aside\b/);
       assert.match(html, /<\/aside>.*<main\b/);
-      assert.match(html, path.endsWith('tier-maker') ? /Loading library/ : /Loading collection/);
+      assert.match(html, /Loading library/);
     }
   });
-}
 
 test('Tier Maker finds the scene details pane inside another plugin’s fragment', () => {
   const patches = new Map();
@@ -209,7 +186,7 @@ test('Tier Maker finds the scene details pane inside another plugin’s fragment
     patch: { before: (name, fn) => patches.set(name, fn), after() {} },
     libraries: {},
   };
-  bundles.get('tier-maker').runInNewContext({ window: { PluginApi } });
+  bundle.runInNewContext({ window: { PluginApi } });
   const pane = React.createElement('section', { key: 'details', eventKey: 'scene-details-panel' });
   const extra = React.createElement('section', { key: 'extra', eventKey: 'other' });
   const wrapped = React.createElement(React.Fragment, null, [pane], extra);

@@ -4,24 +4,19 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-export function uiOptions(slug, output = 'dist') {
-  const plugin = 'stash-' + slug;
+export function uiOptions(output = 'dist') {
   return {
     absWorkingDir: root,
-    entryPoints: { [slug]: `./plugins/${plugin}/ui/index` },
-    outdir: join(output, plugin, 'ui'),
+    entryPoints: { 'tier-maker': './ui/index' },
+    outdir: join(output, 'stash-tier-maker', 'ui'),
     bundle: true,
     format: 'iife',
     target: 'es2022',
-    define: { __PLUGIN_ID__: JSON.stringify(plugin) },
+    define: { __PLUGIN_ID__: JSON.stringify('stash-tier-maker') },
     // Guard module initialization too. Stash owns React, including its hooks and memo.
     banner: { js: 'if (window.PluginApi?.React && window.PluginApi?.register) {' },
     footer: { js: '}' },
   };
 }
 
-if (import.meta.main) {
-  for (const slug of ['completionist', 'tier-maker']) {
-    await build({ ...uiOptions(slug, process.argv[2]), minify: true });
-  }
-}
+if (import.meta.main) await build({ ...uiOptions(process.argv[2]), minify: true });

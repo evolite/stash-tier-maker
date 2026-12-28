@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    permissions:
+      contents: write # push the version bump, tag and create the release
+      id-token: write # sign the build provenance
+      attestations: write # store it
+    uses: evolite/stash-index/.github/workflows/plugin-release.yml@85498c500855d72d71756fa848f51ad69adc0471 # main
+    with:
+      id: stash-tier-maker
+      name: Tier Maker
+      description: Rank scenes, performers and studios in tier lists and rate them by where they land
+      bump: ${{ inputs.bump }}
+      python: "3.13"
+      node: "24"
+      check: |
+        npm ci --ignore-scripts
+        python -m pip install --only-binary=:all: -r requirements-build.txt
+        npm run build
+        npm test
+      version_files: stash-tier-maker.yml
+      build: npm run build
+      zip_folder: dist/stash-tier-maker
+      zip_strip: true
+    secrets:
+      # Only existing users have the old Codeberg index, and this repo is new to it: that step just warns.
+      codeberg_token: ${{ secrets.CODEBERG_TOKEN || 'unused' }}
+      index_key: ${{ secrets.STASH_INDEX_KEY }}

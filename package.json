@@ -1,14 +1,14 @@
 {
-  "name": "stash-plugins",
+  "name": "stash-tier-maker",
   "private": true,
   "license": "WTFPL",
   "scripts": {
     "build": "python3 scripts/build.py",
     "build:ui": "node scripts/build-ui.mjs",
     "typecheck": "tsc",
-    "test:ui": "node --test plugins/*/tests/*.test.mjs tests/browser.test.mjs",
+    "test:ui": "node --test tests/*.test.mjs",
     "test": "sh scripts/test.sh",
-    "format": "prettier --write \"shared/ui/**/*.{ts,tsx,css}\" \"plugins/*/ui/**/*.{ts,tsx,css}\""
+    "format": "prettier --write \"ui/**/*.{ts,tsx,css}\""
   },
   "devDependencies": {
     "@types/react": "18.3.33",
